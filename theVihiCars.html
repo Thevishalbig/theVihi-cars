@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>theViHi Cars — Find your road</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14171C;
+    --ink-2:#1E232B;
+    --paper:#EDEAE2;
+    --paper-2:#E2DED2;
+    --white:#FFFFFF;
+    --amber:#E8A33D;
+    --amber-dark:#C9822A;
+    --pine:#3E6259;
+    --pine-light:#5C8479;
+    --line: rgba(20,23,28,0.14);
+    --line-on-dark: rgba(237,234,226,0.18);
+    --red:#B23B3B;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:0.01em;
+    line-height:0.92;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  a{ color:inherit; text-decoration:none; }
+  img{ display:block; max-width:100%; }
+  .wrap{ max-width:1240px; margin:0 auto; padding:0 32px; }
+  button{ font-family:inherit; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+
+  html{ scrollbar-color: var(--pine) var(--paper); scrollbar-width: thin; }
+  ::-webkit-scrollbar{ width:12px; height:12px; }
+  ::-webkit-scrollbar-track{ background:var(--paper); }
+  ::-webkit-scrollbar-thumb{
+    background:var(--pine);
+    border-radius:100px;
+    border:3px solid var(--paper);
+  }
+  ::-webkit-scrollbar-thumb:hover{ background:var(--amber-dark); }
+
+  :focus-visible{ outline:2.5px solid var(--amber); outline-offset:2px; }
+
+  body.modal-open{ overflow:hidden; }
+
+  .route{ height:34px; position:relative; overflow:hidden; }
+  .route::before{
+    content:"";
+    position:absolute; top:50%; left:0; right:0; height:0;
+    border-top:4px dashed var(--amber);
+    transform:translateY(-50%); opacity:0.9;
+  }
+  .route.on-dark::before{ border-top-color: var(--pine-light); }
+
+  .topbar{ background:var(--ink); color:var(--paper); font-family:'IBM Plex Mono', monospace; font-size:12.5px; letter-spacing:0.02em; }
+  .topbar .wrap{ display:flex; justify-content:space-between; align-items:center; padding-top:9px; padding-bottom:9px; }
+  .topbar-left{ display:flex; gap:26px; }
+  .topbar a:hover{ color:var(--amber); }
+  .topbar-right{ display:flex; gap:18px; align-items:center; color:rgba(237,234,226,0.65); }
+
+  header.main{ background:var(--paper); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:50; }
+  header.main .wrap{ display:flex; align-items:center; justify-content:space-between; padding-top:18px; padding-bottom:18px; }
+  .logo{ display:flex; align-items:center; gap:10px; }
+  .logo-mark{ width:38px; height:38px; border-radius:9px; background:var(--ink); display:flex; align-items:center; justify-content:center; position:relative; }
+  .logo-mark svg{ width:22px; height:22px; }
+  .logo-text{ font-family:'Big Shoulders Display'; font-weight:800; font-size:26px; letter-spacing:0.01em; text-transform:uppercase; }
+  .logo-text span{ color:var(--amber); }
+
+  nav.primary{ display:flex; gap:34px; }
+  nav.primary a{ font-size:15px; font-weight:500; color:var(--ink); padding:6px 0; border-bottom:2px solid transparent; transition:border-color .15s ease, color .15s ease; cursor:pointer; }
+  nav.primary a:hover, nav.primary a.active{ border-color:var(--amber); }
+
+  .header-actions{ display:flex; align-items:center; gap:16px; }
+  .user-chip{ display:none; align-items:center; gap:8px; font-size:13.5px; font-weight:600; background:var(--white); border:1.5px solid var(--ink); border-radius:100px; padding:7px 14px 7px 8px; cursor:pointer; }
+  .user-chip .av{ width:24px; height:24px; border-radius:100px; background:var(--pine); color:var(--paper); font-family:'IBM Plex Mono'; font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:700; }
+
+  .menu-toggle{ display:none; width:40px; height:40px; border-radius:8px; border:1.5px solid var(--ink); background:transparent; cursor:pointer; align-items:center; justify-content:center; flex-direction:column; gap:4px; }
+  .menu-toggle span{ width:18px; height:2px; background:var(--ink); border-radius:2px; transition:transform .2s ease, opacity .2s ease; }
+  .menu-toggle.open span:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+  .menu-toggle.open span:nth-child(2){ opacity:0; }
+  .menu-toggle.open span:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+
+  @media (max-width: 900px){
+    nav.primary{ position:fixed; top:0; right:0; bottom:0; width:min(320px,80vw); background:var(--ink); flex-direction:column; gap:0; padding:100px 32px 32px 32px; transform:translateX(100%); transition:transform .25s ease; z-index:80; }
+    nav.primary.open{ transform:translateX(0); }
+    nav.primary a{ color:var(--paper); font-size:19px; padding:16px 0; border-bottom:1px solid rgba(237,234,226,0.12); }
+    nav.primary a:hover, nav.primary a.active{ color:var(--amber); }
+    .header-actions .btn-ghost{ display:none; }
+    .menu-toggle{ display:flex; }
+    .nav-scrim{ position:fixed; inset:0; background:rgba(20,23,28,0.5); opacity:0; pointer-events:none; transition:opacity .25s ease; z-index:75; }
+    .nav-scrim.open{ opacity:1; pointer-events:auto; }
+  }
+  .btn{ font-family:'IBM Plex Sans'; font-weight:600; font-size:14.5px; padding:11px 22px; border-radius:100px; border:2px solid var(--ink); display:inline-flex; align-items:center; gap:8px; cursor:pointer; transition:transform .15s ease, background .15s ease, color .15s ease; white-space:nowrap; }
+  .btn-solid{ background:var(--ink); color:var(--paper); }
+  .btn-solid:hover{ background:var(--pine); border-color:var(--pine); transform:translateY(-1px); }
+  .btn-ghost{ background:transparent; color:var(--ink); }
+  .btn-ghost:hover{ background:var(--ink); color:var(--paper); }
+  .btn-amber{ background:var(--amber); border-color:var(--amber); color:var(--ink); }
+  .btn-amber:hover{ background:var(--amber-dark); border-color:var(--amber-dark); transform:translateY(-1px); }
+  .btn:disabled{ opacity:0.5; cursor:not-allowed; transform:none !important; }
+
+  .hero{ background:var(--ink); color:var(--paper); position:relative; overflow:hidden; padding-top:78px; }
+  .hero::after{
+    content:""; position:absolute; inset:0;
+    background:
+      radial-gradient(680px 420px at 84% 18%, rgba(232,163,61,0.16), transparent 60%),
+      radial-gradient(520px 380px at 12% 90%, rgba(92,132,121,0.22), transparent 60%);
+    pointer-events:none;
+  }
+  .hero .wrap{ position:relative; z-index:2; }
+  .hero-eyebrow{ display:inline-flex; align-items:center; gap:10px; font-family:'IBM Plex Mono'; font-size:12.5px; letter-spacing:0.08em; color:var(--amber); text-transform:uppercase; border:1px solid rgba(232,163,61,0.4); border-radius:100px; padding:7px 16px; margin-bottom:26px; }
+  .hero-eyebrow::before{ content:"●"; font-size:9px; }
+  .hero h1{ font-size:clamp(52px, 8vw, 108px); max-width:920px; }
+  .hero h1 em{ font-style:normal; color:var(--amber); }
+  .hero-sub{ font-size:18px; color:rgba(237,234,226,0.72); max-width:520px; margin-top:22px; line-height:1.55; }
+  .hero-stats{ display:flex; gap:44px; margin-top:44px; flex-wrap:wrap; }
+  .hero-stat .num{ font-family:'Big Shoulders Display'; font-weight:800; font-size:38px; color:var(--white); }
+  .hero-stat .lab{ font-family:'IBM Plex Mono'; font-size:12px; color:rgba(237,234,226,0.55); text-transform:uppercase; letter-spacing:0.05em; margin-top:2px; }
+
+  .search-card{ background:var(--paper); color:var(--ink); border-radius:18px; margin-top:56px; box-shadow:0 30px 60px -20px rgba(0,0,0,0.5); transform:translateY(56px); }
+  .search-tabs{ display:flex; gap:6px; padding:20px 26px 0 26px; }
+  .search-tab{ font-family:'IBM Plex Mono'; font-size:13px; font-weight:500; padding:9px 20px; border-radius:100px; cursor:pointer; color:var(--ink); background:transparent; transition:background .15s ease, color .15s ease; border:none; }
+  .search-tab.active{ background:var(--ink); color:var(--paper); }
+  .search-tab:not(.active):hover{ background:var(--paper-2); }
+  .search-grid{ display:grid; grid-template-columns:1.15fr 1.15fr 1fr 1fr auto; gap:0; padding:22px 26px 26px 26px; align-items:end; position:relative; }
+  .search-field{ padding:0 20px; border-right:1px solid var(--line); position:relative; }
+  .search-field:first-child{ padding-left:4px; }
+  .search-grid .btn{ margin-left:20px; padding:15px 26px; }
+  .field-label{ font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--pine); margin-bottom:8px; }
+  .field-value{ font-weight:600; font-size:15.5px; display:flex; align-items:center; gap:8px; }
+  .field-select{
+    width:100%; border:none; background:transparent; font-family:'IBM Plex Sans'; font-weight:600; font-size:15.5px;
+    color:var(--ink); appearance:none; cursor:pointer; padding-right:16px;
+  }
+  .field-select:focus{ outline:none; }
+  .field-date{ width:100%; border:none; background:transparent; font-family:'IBM Plex Sans'; font-weight:600; font-size:15.5px; color:var(--ink); cursor:pointer; }
+  .field-date:focus{ outline:none; }
+  .swap-btn{
+    position:absolute; left:calc(50% - 82px); top:50%; transform:translate(-50%,-50%);
+    width:30px; height:30px; border-radius:100px; background:var(--ink); color:var(--paper);
+    border:3px solid var(--paper); display:flex; align-items:center; justify-content:center; cursor:pointer;
+    font-size:13px; z-index:3;
+  }
+  .swap-btn:hover{ background:var(--pine); }
+
+  @media (max-width: 980px){
+    .search-grid{ grid-template-columns:1fr 1fr; row-gap:22px; }
+    .search-field{ border-right:none; border-bottom:1px solid var(--line); padding-bottom:16px; }
+    .search-grid .btn{ grid-column:1 / -1; margin-left:0; justify-content:center; }
+    .swap-btn{ display:none; }
+  }
+
+  .hero-spacer{ height:110px; }
+  @media (max-width:980px){ .hero-spacer{ height:210px; } }
+
+  .section{ padding:96px 0; }
+  .section-head{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:48px; gap:24px; flex-wrap:wrap; }
+  .eyebrow{ font-family:'IBM Plex Mono'; font-size:12.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--pine); margin-bottom:12px; display:block; }
+  .section h2{ font-size:clamp(32px, 4vw, 52px); }
+  .section-sub{ color:rgba(20,23,28,0.6); max-width:420px; font-size:15.5px; line-height:1.55; }
+
+  .trust{ background:var(--white); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .trust .wrap{ display:grid; grid-template-columns:repeat(4,1fr); padding:36px 32px; }
+  .trust-item{ display:flex; gap:14px; align-items:flex-start; padding:0 24px; border-right:1px solid var(--line); }
+  .trust-item:last-child{ border-right:none; }
+  .trust-item .ic{ width:40px; height:40px; border-radius:10px; background:var(--paper); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .trust-item .ic svg{ width:20px; height:20px; color:var(--pine); }
+  .trust-item h4{ font-size:14.5px; font-weight:600; margin-bottom:3px; }
+  .trust-item p{ font-size:13px; color:rgba(20,23,28,0.55); line-height:1.4; }
+  @media (max-width:900px){ .trust .wrap{ grid-template-columns:1fr 1fr; row-gap:24px; } .trust-item{ border-right:none; padding:0 12px; } }
+
+  .fleet-toolbar{ display:flex; gap:10px; margin-bottom:28px; flex-wrap:wrap; }
+  .chip-filter{
+    font-family:'IBM Plex Mono'; font-size:12.5px; font-weight:500; padding:9px 18px; border-radius:100px;
+    border:1.5px solid var(--line); background:var(--white); cursor:pointer; color:var(--ink);
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .chip-filter.active{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .chip-filter:not(.active):hover{ border-color:var(--pine); color:var(--pine); }
+
+  .fleet-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:26px; }
+  @media (max-width:980px){ .fleet-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:640px){ .fleet-grid{ grid-template-columns:1fr; } }
+
+  .car-card{ background:var(--white); border-radius:16px; overflow:hidden; border:1px solid var(--line); transition:transform .2s ease, box-shadow .2s ease; cursor:pointer; }
+  .car-card:hover{ transform:translateY(-6px); box-shadow:0 24px 40px -20px rgba(20,23,28,0.25); }
+  .car-photo{ position:relative; height:190px; overflow:hidden; background:var(--paper-2); }
+  .car-photo img{ width:100%; height:100%; object-fit:cover; transition:transform .35s ease; }
+  .car-card:hover .car-photo img{ transform:scale(1.06); }
+  .car-photo-overlay{
+    position:absolute; inset:0; background:rgba(20,23,28,0.45); opacity:0; transition:opacity .2s ease;
+    display:flex; align-items:center; justify-content:center; color:var(--paper);
+    font-family:'IBM Plex Mono'; font-size:12.5px; letter-spacing:0.04em; text-transform:uppercase;
+  }
+  .car-card:hover .car-photo-overlay{ opacity:1; }
+  .car-tag{ position:absolute; top:14px; left:14px; background:var(--ink); color:var(--paper); font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.04em; padding:6px 12px; border-radius:100px; }
+  .car-rating{ position:absolute; top:14px; right:14px; background:rgba(237,234,226,0.95); font-family:'IBM Plex Mono'; font-size:12px; font-weight:600; padding:5px 10px; border-radius:100px; display:flex; gap:5px; align-items:center; }
+  .car-rating svg{ width:12px; height:12px; color:var(--amber-dark); }
+  .car-body{ padding:20px 22px 22px 22px; }
+  .car-body h3{ font-size:19px; font-weight:600; margin-bottom:4px; }
+  .car-loc{ font-size:13px; color:rgba(20,23,28,0.5); margin-bottom:16px; display:flex; gap:5px; align-items:center; }
+  .car-specs{ display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+  .car-specs span{ font-family:'IBM Plex Mono'; font-size:12px; color:var(--pine); background:rgba(62,98,89,0.08); padding:5px 10px; border-radius:6px; }
+  .car-foot{ display:flex; justify-content:space-between; align-items:center; border-top:1px dashed var(--line); padding-top:16px; }
+  .car-price{ font-family:'Big Shoulders Display'; font-weight:800; font-size:24px; }
+  .car-price small{ font-family:'IBM Plex Sans'; font-weight:500; font-size:12.5px; color:rgba(20,23,28,0.5); text-transform:none; }
+  .car-cta{ font-family:'IBM Plex Mono'; font-size:12.5px; font-weight:600; padding:9px 16px; border-radius:100px; border:1.5px solid var(--ink); cursor:pointer; transition:background .15s ease, color .15s ease; background:transparent; color:var(--ink); appearance:none; position:relative; z-index:2; }
+  .car-cta:hover{ background:var(--ink); color:var(--paper); }
+  .no-results{ text-align:center; padding:60px 20px; color:rgba(20,23,28,0.5); font-size:15px; grid-column:1/-1; }
+
+  .steps{ background:var(--pine); color:var(--paper); }
+  .steps .section-sub{ color:rgba(237,234,226,0.68); }
+  .steps .eyebrow{ color:var(--amber); }
+  .steps-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:rgba(237,234,226,0.18); border-radius:16px; overflow:hidden; }
+  @media (max-width:900px){ .steps-grid{ grid-template-columns:1fr 1fr; } }
+  .step{ background:var(--pine); padding:34px 28px; }
+  .step .idx{ font-family:'Big Shoulders Display'; font-weight:800; font-size:42px; color:rgba(237,234,226,0.28); margin-bottom:18px; }
+  .step h4{ font-size:17px; font-weight:600; margin-bottom:8px; }
+  .step p{ font-size:13.5px; color:rgba(237,234,226,0.65); line-height:1.55; }
+
+  .journal-grid{ display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:26px; }
+  @media (max-width:900px){ .journal-grid{ grid-template-columns:1fr; } }
+  .jcard{ background:var(--white); border-radius:16px; overflow:hidden; border:1px solid var(--line); }
+  .jcard.feature{ grid-row:span 2; display:flex; flex-direction:column; }
+  .jcard img{ width:100%; height:170px; object-fit:cover; }
+  .jcard.feature img{ height:260px; }
+  .jcard-body{ padding:20px 22px; flex:1; display:flex; flex-direction:column; }
+  .jcard .cat{ font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; color:var(--pine); letter-spacing:0.05em; margin-bottom:10px; }
+  .jcard h3{ font-size:18px; font-weight:600; line-height:1.3; margin-bottom:10px; }
+  .jcard.feature h3{ font-size:24px; }
+  .jcard-meta{ margin-top:auto; font-family:'IBM Plex Mono'; font-size:12px; color:rgba(20,23,28,0.45); padding-top:14px; }
+
+  .cta-band{ background:var(--ink); color:var(--paper); position:relative; overflow:hidden; }
+  .cta-band::after{ content:""; position:absolute; inset:0; background:radial-gradient(600px 300px at 90% 50%, rgba(232,163,61,0.14), transparent 70%); }
+  .cta-inner{ position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:32px; padding:70px 0; flex-wrap:wrap; }
+  .cta-inner h2{ font-size:clamp(30px,4vw,46px); max-width:520px; }
+  .cta-inner .btn{ padding:16px 30px; font-size:15px; }
+
+  footer{ background:var(--ink); color:rgba(237,234,226,0.7); }
+  .footer-top{ display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:40px; padding:64px 0 48px 0; }
+  @media (max-width:900px){ .footer-top{ grid-template-columns:1fr 1fr; } }
+  .footer-brand .logo-text{ color:var(--paper); }
+  .footer-brand p{ font-size:14px; line-height:1.6; margin-top:16px; max-width:280px; color:rgba(237,234,226,0.55); }
+  .fcol h5{ font-family:'IBM Plex Mono'; font-size:12px; text-transform:uppercase; letter-spacing:0.06em; color:var(--amber); margin-bottom:18px; }
+  .fcol a{ display:block; font-size:14.5px; margin-bottom:12px; color:rgba(237,234,226,0.7); transition:color .15s ease; }
+  .fcol a:hover{ color:var(--paper); }
+  .footer-bottom{ border-top:1px solid rgba(237,234,226,0.14); padding:22px 0; display:flex; justify-content:space-between; align-items:center; font-family:'IBM Plex Mono'; font-size:12.5px; color:rgba(237,234,226,0.45); flex-wrap:wrap; gap:12px; }
+
+  .modal-scrim{ position:fixed; inset:0; background:rgba(20,23,28,0.6); display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:200; padding:20px; }
+  .modal-scrim.open{ opacity:1; pointer-events:auto; }
+  .modal-box{ background:var(--paper); border-radius:18px; width:100%; max-width:420px; padding:36px 34px 32px 34px; position:relative; transform:translateY(14px) scale(.98); transition:transform .2s ease; box-shadow:0 40px 80px -20px rgba(0,0,0,0.45); max-height:88vh; overflow-y:auto; }
+  .modal-scrim.open .modal-box{ transform:translateY(0) scale(1); }
+  .modal-box.wide{ max-width:760px; }
+  .modal-close{ position:absolute; top:18px; right:18px; width:32px; height:32px; border-radius:100px; border:1.5px solid var(--line); background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--ink); transition:background .15s ease, color .15s ease; z-index:5; }
+  .modal-close:hover{ background:var(--ink); color:var(--paper); }
+  .modal-tabs{ display:flex; gap:6px; background:var(--paper-2); padding:5px; border-radius:100px; margin-bottom:26px; }
+  .modal-tab{ flex:1; text-align:center; padding:9px 0; border-radius:100px; cursor:pointer; font-family:'IBM Plex Mono'; font-size:13px; font-weight:500; transition:background .15s ease, color .15s ease; }
+  .modal-tab.active{ background:var(--ink); color:var(--paper); }
+  .modal-box h3{ font-family:'Big Shoulders Display'; font-weight:800; font-size:30px; text-transform:uppercase; margin-bottom:6px; }
+  .modal-box .sub{ font-size:13.5px; color:rgba(20,23,28,0.55); margin-bottom:22px; }
+  .form-group{ margin-bottom:16px; }
+  .form-group label{ display:block; font-family:'IBM Plex Mono'; font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--pine); margin-bottom:7px; }
+  .form-group input{ width:100%; padding:12px 14px; border-radius:9px; border:1.5px solid var(--line); background:var(--white); font-family:'IBM Plex Sans'; font-size:14.5px; color:var(--ink); transition:border-color .15s ease; }
+  .form-group input:focus{ border-color:var(--pine); outline:none; }
+  .form-group .err{ font-size:12px; color:var(--red); margin-top:6px; display:none; }
+  .form-group.invalid input{ border-color:var(--red); }
+  .form-group.invalid .err{ display:block; }
+  .form-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:13px; }
+  .form-row a{ color:var(--pine); font-weight:600; }
+  .form-row a:hover{ text-decoration:underline; }
+  .btn-block{ width:100%; justify-content:center; padding:13px 0; }
+  .form-foot{ text-align:center; font-size:13.5px; margin-top:18px; color:rgba(20,23,28,0.6); }
+  .form-foot a{ color:var(--pine); font-weight:600; cursor:pointer; }
+  .form-success{ text-align:center; padding:14px 0 6px 0; }
+  .form-success .ic{ width:56px; height:56px; border-radius:100px; background:var(--pine); color:var(--paper); display:flex; align-items:center; justify-content:center; margin:0 auto 18px auto; font-size:26px; }
+
+  .gate-lock{ width:52px; height:52px; border-radius:100px; background:var(--amber); color:var(--ink); display:flex; align-items:center; justify-content:center; font-size:22px; margin-bottom:16px; }
+
+  .booking-summary{ background:var(--white); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:20px; display:flex; gap:14px; align-items:center; }
+  .booking-summary img{ width:64px; height:48px; object-fit:cover; border-radius:8px; flex-shrink:0; }
+  .booking-summary .price{ margin-left:auto; font-family:'Big Shoulders Display'; font-weight:800; font-size:20px; }
+
+  /* Car detail modal */
+  .detail-hero{ position:relative; border-radius:14px; overflow:hidden; height:260px; margin-bottom:22px; }
+  .detail-hero img{ width:100%; height:100%; object-fit:cover; }
+  .detail-hero .tag{ position:absolute; top:16px; left:16px; background:var(--ink); color:var(--paper); font-family:'IBM Plex Mono'; font-size:11.5px; text-transform:uppercase; padding:7px 14px; border-radius:100px; }
+  .detail-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:6px; flex-wrap:wrap; }
+  .detail-top h3{ font-family:'Big Shoulders Display'; font-weight:800; font-size:30px; text-transform:uppercase; line-height:1; }
+  .detail-rating{ font-family:'IBM Plex Mono'; font-size:13px; color:var(--amber-dark); font-weight:600; white-space:nowrap; }
+  .detail-loc{ font-size:14px; color:rgba(20,23,28,0.55); margin-bottom:20px; }
+  .detail-specs{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:22px; }
+  @media (max-width:560px){ .detail-specs{ grid-template-columns:1fr 1fr; } }
+  .detail-spec{ background:var(--white); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .detail-spec .l{ font-family:'IBM Plex Mono'; font-size:10.5px; text-transform:uppercase; color:var(--pine); letter-spacing:0.05em; margin-bottom:4px; }
+  .detail-spec .v{ font-weight:600; font-size:14px; }
+  .detail-desc{ font-size:14.5px; line-height:1.65; color:rgba(20,23,28,0.75); margin-bottom:22px; }
+  .detail-feat-title{ font-family:'IBM Plex Mono'; font-size:11.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--pine); margin-bottom:12px; }
+  .detail-features{ display:flex; flex-wrap:wrap; gap:9px; margin-bottom:26px; }
+  .detail-features span{ font-size:12.5px; font-weight:500; background:rgba(62,98,89,0.08); color:var(--pine); padding:7px 13px; border-radius:100px; }
+  .detail-foot{ display:flex; justify-content:space-between; align-items:center; border-top:1px dashed var(--line); padding-top:20px; gap:16px; flex-wrap:wrap; }
+  .detail-price{ font-family:'Big Shoulders Display'; font-weight:800; font-size:30px; }
+  .detail-price small{ font-family:'IBM Plex Sans'; font-weight:500; font-size:13px; color:rgba(20,23,28,0.5); text-transform:none; }
+
+  .toast{ position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--paper); padding:14px 24px; border-radius:100px; font-family:'IBM Plex Mono'; font-size:13px; display:flex; align-items:center; gap:10px; opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease; z-index:300; box-shadow:0 20px 40px -12px rgba(0,0,0,0.4); max-width:90vw; text-align:left; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast .dot{ width:8px; height:8px; border-radius:100px; background:var(--amber); flex-shrink:0; }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-left">
+        <a href="tel:+919839895000">+91 98398 95000</a>
+        <a href="mailto:hello@thevihicars.in">hello@thevihicars.in</a>
+      </div>
+      <div class="topbar-right">
+        <span>INR ₹</span>
+        <span>EN</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="main">
+    <div class="wrap">
+      <a href="#" class="logo">
+        <span class="logo-mark">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#E8A33D" stroke-width="2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="#E8A33D" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4" fill="#E8A33D"/></svg>
+        </span>
+        <span class="logo-text">theVi<span>Hi</span> Cars</span>
+      </a>
+      <nav class="primary" id="primaryNav">
+        <a href="#fleet" data-nav>Fleet</a>
+        <a href="#how" data-nav>How it works</a>
+        <a href="#journal" data-nav>Journal</a>
+        <a href="#contact" data-nav>Contact</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost" id="signInBtn">Sign in</button>
+        <button type="button" class="user-chip" id="userChip"><span class="av" id="userAv">A</span><span id="userName">Account</span></button>
+        <a href="#fleet" class="btn btn-solid">Browse fleet</a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="nav-scrim" id="navScrim"></div>
+
+  <section class="hero">
+    <div class="wrap">
+      <div style="padding-top:56px;">
+        <span class="hero-eyebrow">3,600+ vehicles · 42 Indian cities</span>
+        <h1 class="display">Find your road,<br>not just a <em>car.</em></h1>
+        <p class="hero-sub">theViHi Cars connects you with vetted rentals and dealers across India — transparent pricing in rupees, real reviews, and a booking flow that takes minutes, not hours.</p>
+
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="num mono">3,600+</div><div class="lab">Vehicles listed</div></div>
+          <div class="hero-stat"><div class="num mono">4.7/5</div><div class="lab">Average rating</div></div>
+          <div class="hero-stat"><div class="num mono">42</div><div class="lab">Cities covered</div></div>
+          <div class="hero-stat"><div class="num mono">24/7</div><div class="lab">Roadside support</div></div>
+        </div>
+      </div>
+
+      <div class="search-card">
+        <div class="search-tabs">
+          <button type="button" class="search-tab active" data-cond="all">All cars</button>
+          <button type="button" class="search-tab" data-cond="new">New cars</button>
+          <button type="button" class="search-tab" data-cond="used">Used cars</button>
+        </div>
+        <div class="search-grid">
+          <div class="search-field">
+            <div class="field-label">Pick-up location</div>
+            <div class="field-value">📍
+              <select class="field-select" id="pickupSelect"></select>
+            </div>
+          </div>
+          <button type="button" class="swap-btn" id="swapBtn" title="Swap locations">⇄</button>
+          <div class="search-field">
+            <div class="field-label">Drop-off location</div>
+            <div class="field-value">📍
+              <select class="field-select" id="dropoffSelect"></select>
+            </div>
+          </div>
+          <div class="search-field">
+            <div class="field-label">Pick-up date</div>
+            <input type="date" class="field-date" id="pickupDate">
+          </div>
+          <div class="search-field" style="border-right:none;">
+            <div class="field-label">Return date</div>
+            <input type="date" class="field-date" id="returnDate">
+          </div>
+          <button type="button" class="btn btn-amber" id="findBtn">Find a vehicle</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="hero-spacer" style="background:var(--paper);"></div>
+
+  <section class="trust">
+    <div class="wrap">
+      <div class="trust-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div><h4>Verified listings</h4><p>Every vehicle inspected before it goes live.</p></div>
+      </div>
+      <div class="trust-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 9l6-1z"/></svg></div>
+        <div><h4>Transparent pricing</h4><p>No hidden fees — what you see in ₹ is the total.</p></div>
+      </div>
+      <div class="trust-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></div>
+        <div><h4>Flexible terms</h4><p>Daily, weekly, or long-term rentals.</p></div>
+      </div>
+      <div class="trust-item">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div><h4>24/7 roadside</h4><p>Real humans, day or night, every city.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="route"></div>
+
+  <section class="section" id="fleet">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Our vehicle fleet</span>
+          <h2 class="display">Ready when<br>you are.</h2>
+        </div>
+        <p class="section-sub">Ten fresh listings this week, hand-picked from our top-rated hosts and dealers across India. Tap a car to see full details.</p>
+      </div>
+
+      <div class="fleet-toolbar" id="cityChips"></div>
+
+      <div class="fleet-grid" id="fleetGrid"></div>
+
+      <div style="text-align:center; margin-top:48px;">
+        <button type="button" class="btn btn-ghost" id="viewAllBtn">View all vehicles</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps" id="how">
+    <div class="section" style="padding-top:80px; padding-bottom:80px;">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">How it works</span>
+            <h2 class="display" style="color:var(--paper);">Booking in<br>four turns.</h2>
+          </div>
+          <p class="section-sub">From search to keys-in-hand, most bookings on theViHi Cars close in under six minutes.</p>
+        </div>
+        <div class="steps-grid">
+          <div class="step">
+            <div class="idx mono">01</div>
+            <h4>Set your route</h4>
+            <p>Pick your city, dates, and the kind of trip you're planning.</p>
+          </div>
+          <div class="step">
+            <div class="idx mono">02</div>
+            <h4>Compare vehicles</h4>
+            <p>Filter by class, price, and real ratings from past renters.</p>
+          </div>
+          <div class="step">
+            <div class="idx mono">03</div>
+            <h4>Add services</h4>
+            <p>Insurance, a driver, or a tank of fuel — only if you need it.</p>
+          </div>
+          <div class="step">
+            <div class="idx mono">04</div>
+            <h4>Confirm & drive</h4>
+            <p>Instant confirmation, no calls required. Pick up and go.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="journal">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">From the journal</span>
+          <h2 class="display">Reading for<br>the road ahead.</h2>
+        </div>
+        <p class="section-sub">Guides, reviews, and the occasional detour — written by people who actually drive these cars.</p>
+      </div>
+
+      <div class="journal-grid">
+        <div class="jcard feature">
+          <img src="https://images.unsplash.com/photo-1502877338535-766e1452684a?q=80&w=900&auto=format&fit=crop" alt="Road trip">
+          <div class="jcard-body">
+            <span class="cat">New Cars</span>
+            <h3>Top 5 new cars to look out for in 2026</h3>
+            <p style="font-size:14.5px; color:rgba(20,23,28,0.6); line-height:1.55;">Discover the most anticipated models coming this year, from cutting-edge EVs to weekend convertibles.</p>
+            <div class="jcard-meta">By Winston Hammes · Aug 09 · 651 views</div>
+          </div>
+        </div>
+        <div class="jcard">
+          <img src="https://images.unsplash.com/photo-1541443131876-44b03de101c5?q=80&w=700&auto=format&fit=crop" alt="Rental car">
+          <div class="jcard-body">
+            <span class="cat">Car Rentals</span>
+            <h3>How to choose the best rental for your trip</h3>
+            <div class="jcard-meta">Aug 09 · 1,479 views</div>
+          </div>
+        </div>
+        <div class="jcard">
+          <img src="https://images.unsplash.com/photo-1593941707882-a5bba14938c7?q=80&w=700&auto=format&fit=crop" alt="Electric vehicle engine">
+          <div class="jcard-body">
+            <span class="cat">Electric Vehicles</span>
+            <h3>The evolution of electric vehicles: a new era</h3>
+            <div class="jcard-meta">Aug 09 · 1,291 views</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="route on-dark" style="background:var(--ink);"></div>
+
+  <section class="cta-band">
+    <div class="wrap">
+      <div class="cta-inner">
+        <h2 class="display">Got a car worth listing?<br>Put it on the road.</h2>
+        <a href="#" class="btn btn-amber">List your vehicle</a>
+      </div>
+    </div>
+  </section>
+
+  <footer id="contact">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="#" class="logo">
+            <span class="logo-mark">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#E8A33D" stroke-width="2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="#E8A33D" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4" fill="#E8A33D"/></svg>
+            </span>
+            <span class="logo-text">theVi<span>Hi</span> Cars</span>
+          </a>
+          <p>A more honest way to rent, lease, or buy a car — transparent pricing in rupees and real reviews, city by city across India.</p>
+        </div>
+        <div class="fcol">
+          <h5>Company</h5>
+          <a href="#">About us</a>
+          <a href="#">Careers</a>
+          <a href="#">Press</a>
+          <a href="#contact">Contact</a>
+        </div>
+        <div class="fcol">
+          <h5>Explore</h5>
+          <a href="#fleet">Vehicle fleet</a>
+          <a href="#how">How it works</a>
+          <a href="#journal">Journal</a>
+          <a href="#">Become a host</a>
+        </div>
+        <div class="fcol">
+          <h5>Support</h5>
+          <a href="#">Help center</a>
+          <a href="#">Insurance</a>
+          <a href="#">Roadside assist</a>
+          <a href="#">Terms & privacy</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 theViHi Cars. All rights reserved.</span>
+        <span>Made for drivers, not dealerships.</span>
+      </div>
+    </div>
+  </footer>
+
+ 
+  <div class="modal-scrim" id="authScrim">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button type="button" class="modal-close" id="authClose" aria-label="Close">✕</button>
+
+      <div id="authFormsWrap">
+        <div id="gateBanner" style="display:none;">
+          <div class="gate-lock">🔒</div>
+        </div>
+        <div class="modal-tabs">
+          <div class="modal-tab active" data-authtab="login">Sign in</div>
+          <div class="modal-tab" data-authtab="signup">Sign up</div>
+        </div>
+
+        <div id="loginPane">
+          <h3 id="authTitle">Welcome back</h3>
+          <p class="sub" id="loginSub">Sign in to manage your bookings and saved cars.</p>
+          <form id="loginForm" novalidate>
+            <div class="form-group" id="loginEmailGroup">
+              <label for="loginEmail">Email</label>
+              <input type="email" id="loginEmail" placeholder="thevishalbaghel@gmail.com" autocomplete="email">
+              <div class="err">Enter a valid email address.</div>
+            </div>
+            <div class="form-group" id="loginPassGroup">
+              <label for="loginPass">Password</label>
+              <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+              <div class="err">Password must be at least 6 characters.</div>
+            </div>
+            <div class="form-row">
+              <label style="display:flex; align-items:center; gap:7px; cursor:pointer;"><input type="checkbox" id="rememberMe"> Remember me</label>
+              <a href="#" id="forgotLink">Forgot password?</a>
+            </div>
+            <button type="submit" class="btn btn-solid btn-block">Sign in</button>
+          </form>
+          <div class="form-foot">New to theViHi Cars? <a data-authtab="signup">Create an account</a></div>
+        </div>
+
+        <div id="signupPane" style="display:none;">
+          <h3>Create your account</h3>
+          <p class="sub" id="signupSub">Book faster and track your rentals in one place.</p>
+          <form id="signupForm" novalidate>
+            <div class="form-group" id="signupNameGroup">
+              <label for="signupName">Full name</label>
+              <input type="text" id="signupName" placeholder="Aarav Sharma" autocomplete="name">
+              <div class="err">Enter your full name.</div>
+            </div>
+            <div class="form-group" id="signupEmailGroup">
+              <label for="signupEmail">Email</label>
+              <input type="email" id="signupEmail" placeholder="you@example.com" autocomplete="email">
+              <div class="err">Enter a valid email address.</div>
+            </div>
+            <div class="form-group" id="signupPassGroup">
+              <label for="signupPass">Password</label>
+              <input type="password" id="signupPass" placeholder="At least 6 characters" autocomplete="new-password">
+              <div class="err">Password must be at least 6 characters.</div>
+            </div>
+            <button type="submit" class="btn btn-solid btn-block" style="margin-top:6px;">Create account</button>
+          </form>
+          <div class="form-foot">Already have an account? <a data-authtab="login">Sign in</a></div>
+        </div>
+      </div>
+
+      <div id="authSuccess" style="display:none;">
+        <div class="form-success">
+          <div class="ic">✓</div>
+          <h3 id="successTitle">You're signed in</h3>
+          <p class="sub" id="successSub">Welcome to theViHi Cars.</p>
+          <button type="button" class="btn btn-solid btn-block" id="authSuccessClose">Continue browsing</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+ 
+  <div class="modal-scrim" id="bookScrim">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+      <button type="button" class="modal-close" id="bookClose" aria-label="Close">✕</button>
+
+      <div id="bookFormWrap">
+        <h3 id="bookTitle">Confirm booking</h3>
+        <p class="sub">Review your trip details before we lock in the price.</p>
+
+        <div class="booking-summary">
+          <img id="bookImg" src="" alt="">
+          <div>
+            <div style="font-weight:600; font-size:14.5px;" id="bookName">—</div>
+            <div style="font-size:12.5px; color:rgba(20,23,28,0.55);">₹<span id="bookRatePerDay">0</span>/day</div>
+          </div>
+        </div>
+
+        <form id="bookForm" novalidate>
+          <div class="form-group" id="bookPickupGroup">
+            <label for="bookPickup">Pick-up date</label>
+            <input type="date" id="bookPickup">
+            <div class="err">Choose a pick-up date (today or later).</div>
+          </div>
+          <div class="form-group" id="bookDropoffGroup">
+            <label for="bookDropoff">Drop-off date</label>
+            <input type="date" id="bookDropoff">
+            <div class="err">Drop-off must be after the pick-up date.</div>
+          </div>
+
+          <div id="bookTotals" style="display:none; background:var(--white); border:1px dashed var(--line); border-radius:12px; padding:14px 18px; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; font-size:13.5px; color:rgba(20,23,28,0.65); margin-bottom:6px;">
+              <span id="bookDaysLabel">0 days × ₹0</span>
+              <span id="bookSubtotal" class="mono">₹0</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-family:'Big Shoulders Display'; font-weight:800; font-size:22px; padding-top:8px; border-top:1px solid var(--line);">
+              <span>Total</span>
+              <span id="bookTotal" class="mono">₹0</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-amber btn-block">Confirm & book</button>
+        </form>
+      </div>
+
+      <div id="bookSuccess" style="display:none;">
+        <div class="form-success">
+          <div class="ic">✓</div>
+          <h3>Booking confirmed</h3>
+          <p class="sub" id="bookSuccessSub">Your trip is locked in.</p>
+        </div>
+        <div class="booking-summary" style="margin-bottom:10px;">
+          <img id="bookSuccessImg" src="" alt="">
+          <div>
+            <div style="font-weight:600; font-size:14.5px;" id="bookSuccessName">—</div>
+            <div style="font-size:12.5px; color:rgba(20,23,28,0.55);" id="bookSuccessDates">—</div>
+          </div>
+          <div class="price mono" id="bookSuccessTotal">₹0</div>
+        </div>
+        <div style="font-family:'IBM Plex Mono'; font-size:12px; color:rgba(20,23,28,0.5); text-align:center; margin-bottom:22px;">
+          Confirmation <span id="bookRef">#VH-000000</span>
+        </div>
+        <button type="button" class="btn btn-solid btn-block" id="bookSuccessClose">Back to browsing</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="modal-scrim" id="detailScrim">
+    <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <button type="button" class="modal-close" id="detailClose" aria-label="Close">✕</button>
+
+      <div class="detail-hero">
+        <img id="detailImg" src="" alt="">
+        <span class="tag" id="detailTag">Sedan</span>
+      </div>
+
+      <div class="detail-top">
+        <h3 id="detailTitle">—</h3>
+        <div class="detail-rating" id="detailRating">★★★★☆ 4.0</div>
+      </div>
+      <div class="detail-loc" id="detailLoc">📍 —</div>
+
+      <div class="detail-specs">
+        <div class="detail-spec"><div class="l">Fuel</div><div class="v" id="detailFuel">—</div></div>
+        <div class="detail-spec"><div class="l">Transmission</div><div class="v" id="detailTrans">—</div></div>
+        <div class="detail-spec"><div class="l">Seats</div><div class="v" id="detailSeats">—</div></div>
+        <div class="detail-spec"><div class="l">Odometer</div><div class="v" id="detailKm">—</div></div>
+      </div>
+
+      <p class="detail-desc" id="detailDesc">—</p>
+
+      <div class="detail-feat-title">Features</div>
+      <div class="detail-features" id="detailFeatures"></div>
+
+      <div class="detail-foot">
+        <div class="detail-price mono" id="detailPrice">₹0<small>/day</small></div>
+        <button type="button" class="btn btn-amber" id="detailBookBtn">Book this car</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span class="dot"></span><span id="toastMsg">Done</span></div>
+
+<script>
+
+  const CITIES = ["Mumbai","Delhi","Bengaluru","Pune","Bhopal","Indore","Ahmedabad","Jaipur","Chandigarh","Kolkata","Hyderabad","Chennai","Goa","Lucknow"];
+
+  const CARS = [
+    {
+      id:1, name:"Honda City ZX", tag:"Sedan", condition:"used", rating:4.0, city:"Mumbai",
+      km:14150, fuel:"Petrol", transmission:"Automatic", seats:5, price:2999,
+      img:"https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=800&auto=format&fit=crop",
+      desc:"A dependable sedan with crisp handling and a spacious cabin — ideal for city commutes and weekend getaways alike.",
+      features:["Air conditioning","Bluetooth audio","Reverse camera","Cruise control","ABS + dual airbags","Power steering"]
+    },
+    {
+      id:2, name:"Aston Martin Vanquish", tag:"Convertible", condition:"used", rating:4.6, city:"Delhi",
+      km:9850, fuel:"Petrol", transmission:"Automatic", seats:2, price:18999,
+      img:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=800&auto=format&fit=crop",
+      desc:"A grand tourer built for open highways — effortless power, a hand-stitched cabin, and a soundtrack worth the detour.",
+      features:["Power-retractable roof","Premium sound system","Heated leather seats","Launch control","Parking sensors","Keyless entry"]
+    },
+    {
+      id:3, name:"Mercedes-Benz GLC 300", tag:"SUV", condition:"used", rating:3.5, city:"Bengaluru",
+      km:20430, fuel:"Diesel", transmission:"Automatic", seats:5, price:7499,
+      img:"https://images.unsplash.com/photo-1583121274602-3e2820c69888?q=80&w=800&auto=format&fit=crop",
+      desc:"A composed mid-size SUV with plenty of boot space and all-weather confidence — a favourite for family road trips.",
+      features:["All-wheel drive","Panoramic sunroof","360° camera","Ventilated seats","Adaptive cruise control","Wireless charging"]
+    },
+    {
+      id:4, name:"BMW 330i M Sport", tag:"Coupe", condition:"new", rating:4.0, city:"Pune",
+      km:8200, fuel:"Petrol", transmission:"Automatic", seats:4, price:8999,
+      img:"https://images.unsplash.com/photo-1617814076367-b759c7d7e738?q=80&w=800&auto=format&fit=crop",
+      desc:"Sharp steering and a punchy turbo engine make this the pick for drivers who want the twisty route home.",
+      features:["Sport suspension","Paddle shifters","Harman Kardon audio","LED headlamps","Dual-zone climate control","Digital cockpit"]
+    },
+    {
+      id:5, name:"Toyota Camry Hybrid", tag:"Hybrid", condition:"used", rating:3.0, city:"Bhopal",
+      km:13760, fuel:"Hybrid", transmission:"Automatic", seats:5, price:4499,
+      img:"https://images.unsplash.com/photo-1552519507-da3b142c6e3d?q=80&w=800&auto=format&fit=crop",
+      desc:"Quiet, fuel-sipping, and comfortable over long distances — a smart pick for highway trips between cities.",
+      features:["Regenerative braking","Lane-keep assist","Adaptive headlights","Wireless Android Auto & CarPlay","Rear AC vents","Keyless start"]
+    },
+    {
+      id:6, name:"Mercedes-Benz C300 4MATIC", tag:"Luxury", condition:"used", rating:1.5, city:"Indore",
+      km:24190, fuel:"Petrol", transmission:"Automatic", seats:5, price:6999,
+      img:"https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?q=80&w=800&auto=format&fit=crop",
+      desc:"A well-equipped saloon on the higher end of its mileage — priced to reflect recent wear, inspected and roadworthy.",
+      features:["Leather upholstery","Ambient lighting","Blind-spot monitor","Heated front seats","Apple CarPlay","Rain-sensing wipers"]
+    },
+    {
+      id:7, name:"Lexus ES 350 F Sport", tag:"Sedan", condition:"new", rating:3.3, city:"Ahmedabad",
+      km:5600, fuel:"Petrol", transmission:"Automatic", seats:5, price:9499,
+      img:"https://images.unsplash.com/photo-1542362567-b07e54358753?q=80&w=800&auto=format&fit=crop",
+      desc:"Near-new and whisper quiet, with the sort of cushioned ride Lexus built its reputation on.",
+      features:["Mark Levinson audio","Adaptive cruise control","Heated & ventilated seats","Head-up display","Wireless charging","Blind-spot monitor"]
+    },
+    {
+      id:8, name:"Toyota RAV4 Prime XSE AWD", tag:"SUV", condition:"new", rating:2.0, city:"Jaipur",
+      km:6300, fuel:"Plug-in Hybrid", transmission:"Automatic", seats:5, price:8499,
+      img:"https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?q=80&w=800&auto=format&fit=crop",
+      desc:"Plug-in efficiency with genuine all-wheel-drive grip — practical for both city errands and unpaved detours.",
+      features:["All-wheel drive","EV-only driving mode","Roof rails","Wireless Apple CarPlay","Power tailgate","360° camera"]
+    },
+    {
+      id:9, name:"Honda CR-V Touring Hybrid AWD", tag:"Hybrid", condition:"used", rating:3.7, city:"Chandigarh",
+      km:20550, fuel:"Hybrid", transmission:"Automatic", seats:5, price:6299,
+      img:"https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?q=80&w=800&auto=format&fit=crop",
+      desc:"A family-friendly hybrid SUV with easy visibility, a big boot, and low running costs for longer rentals.",
+      features:["All-wheel drive","Hands-free tailgate","Heated seats","Lane-keep assist","Wireless charging","Rear cross-traffic alert"]
+    },
+    {
+      id:10, name:"Lexus RX 350 F Sport AWD", tag:"Luxury", condition:"used", rating:2.0, city:"Kolkata",
+      km:26350, fuel:"Petrol", transmission:"Automatic", seats:5, price:11999,
+      img:"https://images.unsplash.com/photo-1601362840469-51e4d8d58785?q=80&w=800&auto=format&fit=crop",
+      desc:"Bold styling and a plush cabin, though this unit carries higher mileage — priced accordingly and freshly serviced.",
+      features:["All-wheel drive","Mark Levinson audio","Panoramic roof","Heated steering wheel","Adaptive suspension","Surround-view camera"]
+    }
+  ];
+
+
+  let activeCondition = "all";
+  let activeCity = "all";
+  let fleetExpanded = false;
+  let signedIn = false;
+  let userDisplayName = "";
+  let gateMode = false;
+  let gateTimer = null;
+  let pendingDetailCar = null;
+
+ 
+  const $ = (id) => document.getElementById(id);
+  const toastEl = $('toast');
+  const toastMsg = $('toastMsg');
+  let toastTimer;
+  function showToast(msg){
+    toastMsg.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 3400);
+  }
+  function inr(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
+  function starString(rating){
+    const full = Math.round(rating);
+    return '★'.repeat(full) + '☆'.repeat(5-full) + ' ' + rating.toFixed(1);
+  }
+  function todayISO(offsetDays){
+    const d = new Date();
+    d.setDate(d.getDate() + (offsetDays || 0));
+    return d.toISOString().slice(0,10);
+  }
+  function daysBetween(a,b){
+    return Math.round((new Date(b) - new Date(a)) / (1000*60*60*24));
+  }
+
+  
+  const pickupSelect = $('pickupSelect');
+  const dropoffSelect = $('dropoffSelect');
+  CITIES.forEach(c=>{
+    const o1 = document.createElement('option'); o1.value=c; o1.textContent=c; pickupSelect.appendChild(o1);
+    const o2 = document.createElement('option'); o2.value=c; o2.textContent=c; dropoffSelect.appendChild(o2);
+  });
+  pickupSelect.value = "Bhopal";
+  dropoffSelect.value = "Mumbai";
+  $('swapBtn').addEventListener('click', ()=>{
+    const a = pickupSelect.value, b = dropoffSelect.value;
+    pickupSelect.value = b; dropoffSelect.value = a;
+    showToast('Swapped pick-up and drop-off cities');
+  });
+
+  const pickupDate = $('pickupDate');
+  const returnDate = $('returnDate');
+  pickupDate.min = todayISO(0);
+  pickupDate.value = todayISO(1);
+  returnDate.min = todayISO(2);
+  returnDate.value = todayISO(6);
+  pickupDate.addEventListener('change', ()=>{
+    const p = pickupDate.value || todayISO(0);
+    const next = new Date(p); next.setDate(next.getDate()+1);
+    returnDate.min = next.toISOString().slice(0,10);
+    if(returnDate.value && daysBetween(pickupDate.value, returnDate.value) <= 0){
+      returnDate.value = returnDate.min;
+    }
+  });
+
+ 
+  document.querySelectorAll('.search-tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.search-tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      activeCondition = tab.dataset.cond;
+      renderFleet();
+    });
+  });
+
+
+  const cityChipsWrap = $('cityChips');
+  function renderCityChips(){
+    const cities = ["all", ...Array.from(new Set(CARS.map(c=>c.city)))];
+    cityChipsWrap.innerHTML = '';
+    cities.forEach(city=>{
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip-filter' + (activeCity===city ? ' active' : '');
+      chip.textContent = city === 'all' ? 'All cities' : city;
+      chip.addEventListener('click', ()=>{
+        activeCity = city;
+        renderCityChips();
+        renderFleet();
+      });
+      cityChipsWrap.appendChild(chip);
+    });
+  }
+
+ 
+  const fleetGrid = $('fleetGrid');
+  const viewAllBtn = $('viewAllBtn');
+
+  function getFilteredCars(){
+    return CARS.filter(c=>{
+      const condOk = activeCondition === 'all' || c.condition === activeCondition;
+      const cityOk = activeCity === 'all' || c.city === activeCity;
+      return condOk && cityOk;
+    });
+  }
+
+  function renderFleet(){
+    const filtered = getFilteredCars();
+    fleetGrid.innerHTML = '';
+
+    if(filtered.length === 0){
+      fleetGrid.innerHTML = '<div class="no-results">No vehicles match those filters yet — try a different city or category.</div>';
+      viewAllBtn.style.display = 'none';
+      return;
+    }
+
+    const visibleCount = fleetExpanded ? filtered.length : Math.min(6, filtered.length);
+    filtered.slice(0, visibleCount).forEach(car=>{
+      fleetGrid.appendChild(buildCarCard(car));
+    });
+
+    viewAllBtn.style.display = filtered.length > 6 ? '' : 'none';
+    viewAllBtn.textContent = fleetExpanded ? 'Show fewer vehicles' : `View all ${filtered.length} vehicles`;
+  }
+
+  function buildCarCard(car){
+    const card = document.createElement('div');
+    card.className = 'car-card';
+    card.innerHTML = `
+      <div class="car-photo">
+        <img src="${car.img}" alt="${car.name}">
+        <span class="car-tag">${car.tag}</span>
+        <span class="car-rating">★ ${car.rating.toFixed(1)}</span>
+        <div class="car-photo-overlay">View details</div>
+      </div>
+      <div class="car-body">
+        <h3>${car.name}</h3>
+        <div class="car-loc">📍 ${car.city}, India</div>
+        <div class="car-specs"><span>${car.km.toLocaleString('en-IN')} km</span><span>${car.fuel}</span><span>${car.seats} seats</span></div>
+        <div class="car-foot">
+          <div class="car-price mono">${inr(car.price)}<small>/day</small></div>
+          <button type="button" class="car-cta" data-id="${car.id}">Book now</button>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', ()=> openDetail(car));
+    card.querySelector('.car-cta').addEventListener('click', (e)=>{
+      e.stopPropagation();
+      startBooking(car);
+    });
+    return card;
+  }
+
+  viewAllBtn.addEventListener('click', ()=>{
+    fleetExpanded = !fleetExpanded;
+    renderFleet();
+    if(fleetExpanded) showToast('Showing the full fleet');
+  });
+
+  $('findBtn').addEventListener('click', ()=>{
+    const city = pickupSelect.value;
+    const hasCity = CARS.some(c=>c.city === city);
+    activeCity = hasCity ? city : 'all';
+    fleetExpanded = true;
+    renderCityChips();
+    renderFleet();
+    document.getElementById('fleet').scrollIntoView({behavior:'smooth'});
+    showToast(hasCity ? `Showing vehicles in ${city}` : `No listings in ${city} yet — showing the full fleet`);
+  });
+
+  
+  const menuToggle = $('menuToggle');
+  const primaryNav = $('primaryNav');
+  const navScrim = $('navScrim');
+  function closeMobileNav(){
+    menuToggle.classList.remove('open');
+    primaryNav.classList.remove('open');
+    navScrim.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded','false');
+  }
+  menuToggle.addEventListener('click', ()=>{
+    const isOpen = primaryNav.classList.toggle('open');
+    menuToggle.classList.toggle('open', isOpen);
+    navScrim.classList.toggle('open', isOpen);
+    menuToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+  navScrim.addEventListener('click', closeMobileNav);
+  document.querySelectorAll('nav.primary a[data-nav]').forEach(link=> link.addEventListener('click', closeMobileNav));
+
+  const navLinks = Array.from(document.querySelectorAll('nav.primary a[data-nav]'));
+  const sections = navLinks.map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        const id = '#' + entry.target.id;
+        navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === id));
+      }
+    });
+  }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+  sections.forEach(sec => io.observe(sec));
+
+  /* ---------------- MODAL PLUMBING ---------------- */
+  function openModal(scrim){ scrim.classList.add('open'); document.body.classList.add('modal-open'); }
+  function closeModal(scrim){ scrim.classList.remove('open'); document.body.classList.remove('modal-open'); }
+
+  /* ---------------- AUTH MODAL ---------------- */
+  const authScrim = $('authScrim');
+  const authClose = $('authClose');
+  const signInBtn = $('signInBtn');
+  const userChip = $('userChip');
+  const authFormsWrap = $('authFormsWrap');
+  const authSuccess = $('authSuccess');
+  const loginPane = $('loginPane');
+  const signupPane = $('signupPane');
+  const gateBanner = $('gateBanner');
+
+  function openAuth(tab, isGate){
+    gateMode = !!isGate;
+    authClose.style.display = gateMode ? 'none' : '';
+    gateBanner.style.display = gateMode ? '' : 'none';
+    $('authTitle').textContent = gateMode ? "Still exploring?" : "Welcome back";
+    $('loginSub').textContent = gateMode
+      ? "Sign in or create a free account to keep browsing theViHi Cars."
+      : "Sign in to manage your bookings and saved cars.";
+    $('signupSub').textContent = gateMode
+      ? "Create a free account to keep browsing theViHi Cars."
+      : "Book faster and track your rentals in one place.";
+    authFormsWrap.style.display = '';
+    authSuccess.style.display = 'none';
+    setAuthTab(tab || 'login');
+    openModal(authScrim);
+  }
+  function setAuthTab(tab){
+    document.querySelectorAll('[data-authtab]').forEach(el=>{
+      if(el.classList.contains('modal-tab')) el.classList.toggle('active', el.dataset.authtab === tab);
+    });
+    loginPane.style.display = tab === 'login' ? '' : 'none';
+    signupPane.style.display = tab === 'signup' ? '' : 'none';
+  }
+  signInBtn.addEventListener('click', ()=> openAuth('login', false));
+  userChip.addEventListener('click', ()=>{
+    signedIn = false;
+    updateAuthUI();
+    showToast('Signed out');
+  });
+  authClose.addEventListener('click', ()=>{ if(!gateMode) closeModal(authScrim); });
+  authScrim.addEventListener('click', (e)=>{ if(e.target === authScrim && !gateMode) closeModal(authScrim); });
+  document.querySelectorAll('[data-authtab]').forEach(el=> el.addEventListener('click', ()=> setAuthTab(el.dataset.authtab)));
+  $('authSuccessClose').addEventListener('click', ()=> closeModal(authScrim));
+  $('forgotLink').addEventListener('click', (e)=>{ e.preventDefault(); showToast('Password reset link sent (demo)'); });
+
+  function validateField(inputId, groupId, testFn){
+    const input = $(inputId);
+    const group = $(groupId);
+    const ok = testFn(input.value.trim());
+    group.classList.toggle('invalid', !ok);
+    return ok;
+  }
+  const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+  function updateAuthUI(){
+    signInBtn.style.display = signedIn ? 'none' : '';
+    userChip.style.display = signedIn ? 'inline-flex' : 'none';
+    if(signedIn){
+      const initial = (userDisplayName || 'A').trim().charAt(0).toUpperCase();
+      $('userAv').textContent = initial;
+      $('userName').textContent = userDisplayName || 'Account';
+    }
+  }
+
+  $('loginForm').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const okEmail = validateField('loginEmail','loginEmailGroup', isEmail);
+    const okPass = validateField('loginPass','loginPassGroup', v => v.length >= 6);
+    if(!okEmail || !okPass) return;
+    signedIn = true;
+    userDisplayName = $('loginEmail').value.split('@')[0];
+    updateAuthUI();
+    authFormsWrap.style.display = 'none';
+    authSuccess.style.display = '';
+    $('successTitle').textContent = "You're signed in";
+    $('successSub').textContent = 'Welcome back to theViHi Cars.';
+    gateMode = false;
+    showToast('Signed in successfully');
+  });
+
+  $('signupForm').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const okName = validateField('signupName','signupNameGroup', v => v.length >= 2);
+    const okEmail = validateField('signupEmail','signupEmailGroup', isEmail);
+    const okPass = validateField('signupPass','signupPassGroup', v => v.length >= 6);
+    if(!okName || !okEmail || !okPass) return;
+    signedIn = true;
+    userDisplayName = $('signupName').value.split(' ')[0];
+    updateAuthUI();
+    authFormsWrap.style.display = 'none';
+    authSuccess.style.display = '';
+    $('successTitle').textContent = 'Account created';
+    $('successSub').textContent = 'Welcome to theViHi Cars — you can sign in anytime.';
+    gateMode = false;
+    showToast('Account created successfully');
+  });
+
+  
+  gateTimer = setTimeout(()=>{
+    if(!signedIn && !authScrim.classList.contains('open') && !detailScrim.classList.contains('open') && !bookScrim.classList.contains('open')){
+      openAuth('login', true);
+    } else if(!signedIn){
+      
+      const retry = setInterval(()=>{
+        if(signedIn){ clearInterval(retry); return; }
+        if(!authScrim.classList.contains('open')){
+          openAuth('login', true);
+          clearInterval(retry);
+        }
+      }, 2000);
+    }
+  }, 30000);
+
+  
+  const bookScrim = $('bookScrim');
+  const bookClose = $('bookClose');
+  const bookFormWrap = $('bookFormWrap');
+  const bookSuccess = $('bookSuccess');
+  const bookForm = $('bookForm');
+  const bookPickup = $('bookPickup');
+  const bookDropoff = $('bookDropoff');
+  const bookTotals = $('bookTotals');
+  let currentCar = null;
+
+  function resetBookForm(){
+    bookFormWrap.style.display = '';
+    bookSuccess.style.display = 'none';
+    bookForm.reset();
+    $('bookPickupGroup').classList.remove('invalid');
+    $('bookDropoffGroup').classList.remove('invalid');
+    bookTotals.style.display = 'none';
+    bookPickup.min = todayISO(0);
+    bookPickup.value = todayISO(1);
+    bookDropoff.min = todayISO(2);
+    bookDropoff.value = todayISO(2);
+  }
+
+  function updateTotals(){
+    const pickup = bookPickup.value, dropoff = bookDropoff.value;
+    if(!pickup || !dropoff){ bookTotals.style.display = 'none'; return; }
+    const nights = daysBetween(pickup, dropoff);
+    if(nights <= 0){ bookTotals.style.display = 'none'; return; }
+    const subtotal = nights * currentCar.price;
+    $('bookDaysLabel').textContent = nights + (nights === 1 ? ' day × ' : ' days × ') + inr(currentCar.price);
+    $('bookSubtotal').textContent = inr(subtotal);
+    $('bookTotal').textContent = inr(subtotal);
+    bookTotals.style.display = '';
+  }
+
+  function startBooking(car){
+    currentCar = car;
+    $('bookName').textContent = car.name;
+    $('bookRatePerDay').textContent = car.price.toLocaleString('en-IN');
+    $('bookImg').src = car.img;
+    $('bookImg').alt = car.name;
+    resetBookForm();
+    updateTotals();
+    openModal(bookScrim);
+  }
+
+  bookPickup.addEventListener('change', ()=>{
+    const minDrop = todayISO(0);
+    const pickupDateVal = bookPickup.value || minDrop;
+    const nextDay = new Date(pickupDateVal);
+    nextDay.setDate(nextDay.getDate() + 1);
+    bookDropoff.min = nextDay.toISOString().slice(0,10);
+    if(bookDropoff.value && daysBetween(bookPickup.value, bookDropoff.value) <= 0){
+      bookDropoff.value = bookDropoff.min;
+    }
+    updateTotals();
+  });
+  bookDropoff.addEventListener('change', updateTotals);
+
+  bookClose.addEventListener('click', ()=> closeModal(bookScrim));
+  bookScrim.addEventListener('click', (e)=>{ if(e.target === bookScrim) closeModal(bookScrim); });
+
+  bookForm.addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const pickupGroup = $('bookPickupGroup');
+    const dropoffGroup = $('bookDropoffGroup');
+    let ok = true;
+
+    if(!bookPickup.value){ pickupGroup.classList.add('invalid'); ok = false; }
+    else pickupGroup.classList.remove('invalid');
+
+    const nights = bookPickup.value && bookDropoff.value ? daysBetween(bookPickup.value, bookDropoff.value) : 0;
+    if(!bookDropoff.value || nights <= 0){ dropoffGroup.classList.add('invalid'); ok = false; }
+    else dropoffGroup.classList.remove('invalid');
+
+    if(!ok) return;
+
+    const total = nights * currentCar.price;
+    bookFormWrap.style.display = 'none';
+    bookSuccess.style.display = '';
+    $('bookSuccessImg').src = currentCar.img;
+    $('bookSuccessImg').alt = currentCar.name;
+    $('bookSuccessName').textContent = currentCar.name;
+    $('bookSuccessDates').textContent = bookPickup.value + ' → ' + bookDropoff.value + ' (' + nights + (nights===1?' day)':' days)');
+    $('bookSuccessTotal').textContent = inr(total);
+    $('bookSuccessSub').textContent = "You're booked into " + currentCar.name + ' for ' + nights + (nights===1?' day.':' days.');
+    const ref = 'VH-' + Math.floor(100000 + Math.random()*900000);
+    $('bookRef').textContent = '#' + ref;
+    showToast('Booking confirmed — ' + ref);
+  });
+
+  $('bookSuccessClose').addEventListener('click', ()=> closeModal(bookScrim));
+
+ 
+  const detailScrim = $('detailScrim');
+  const detailClose = $('detailClose');
+
+  function openDetail(car){
+    pendingDetailCar = car;
+    $('detailImg').src = car.img;
+    $('detailImg').alt = car.name;
+    $('detailTag').textContent = car.tag;
+    $('detailTitle').textContent = car.name;
+    $('detailRating').textContent = starString(car.rating);
+    $('detailLoc').textContent = `📍 ${car.city}, India`;
+    $('detailFuel').textContent = car.fuel;
+    $('detailTrans').textContent = car.transmission;
+    $('detailSeats').textContent = car.seats + ' seats';
+    $('detailKm').textContent = car.km.toLocaleString('en-IN') + ' km';
+    $('detailDesc').textContent = car.desc;
+    $('detailPrice').innerHTML = inr(car.price) + '<small>/day</small>';
+    const featWrap = $('detailFeatures');
+    featWrap.innerHTML = '';
+    car.features.forEach(f=>{
+      const span = document.createElement('span');
+      span.textContent = f;
+      featWrap.appendChild(span);
+    });
+    openModal(detailScrim);
+  }
+  detailClose.addEventListener('click', ()=> closeModal(detailScrim));
+  detailScrim.addEventListener('click', (e)=>{ if(e.target === detailScrim) closeModal(detailScrim); });
+  $('detailBookBtn').addEventListener('click', ()=>{
+    closeModal(detailScrim);
+    if(pendingDetailCar) startBooking(pendingDetailCar);
+  });
+
+ 
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape'){
+      if(!gateMode) closeModal(authScrim);
+      closeModal(bookScrim);
+      closeModal(detailScrim);
+      closeMobileNav();
+    }
+  });
+
+ 
+  renderCityChips();
+  renderFleet();
+  updateAuthUI();
+</script>
+
+</body>
+</html>
